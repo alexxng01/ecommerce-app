@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Alex Store{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        .toast-notification {
+            animation: slideIn 0.3s ease-out;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: white;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans flex flex-col min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-gray-900 shadow-lg sticky top-0 z-50 no-print">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center py-4">
+                <a href="{{ url_for('products') }}" class="text-2xl font-bold text-white hover:text-gray-300 transition">
+                    <i class="fas fa-store mr-2"></i>E-Commerce
+                </a>
+                
+                <div class="hidden md:flex items-center space-x-6">
+                    <a href="{{ url_for('products') }}" class="text-gray-300 hover:text-white transition">
+                        <i class="fas fa-home mr-1"></i> Products
+                    </a>
+                    
+                    {% if current_user.is_authenticated %}
+                        {% if current_user.is_admin %}
+                            <a href="{{ url_for('admin_dashboard') }}" class="text-gray-300 hover:text-white transition">
+                                <i class="fas fa-tachometer-alt mr-1"></i> Admin
+                            </a>
+                        {% else %}
+                            <a href="{{ url_for('dashboard') }}" class="text-gray-300 hover:text-white transition">
+                                <i class="fas fa-user mr-1"></i> Dashboard
+                            </a>
+                        {% endif %}
+                        
+                        <a href="{{ url_for('cart') }}" class="relative text-gray-300 hover:text-white transition">
+                            <i class="fas fa-shopping-cart text-xl"></i>
+                            {% if cart_count %}
+                                <span class="absolute -top-2 -right-3 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                                    {{ cart_count }}
+                                </span>
+                            {% endif %}
+                        </a>
+                        
+                        <a href="{{ url_for('logout') }}" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition">
+                            <i class="fas fa-sign-out-alt mr-1"></i> Logout
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('login') }}" class="text-gray-300 hover:text-white transition">
+                            <i class="fas fa-sign-in-alt mr-1"></i> Login
+                        </a>
+                        <a href="{{ url_for('register') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition">
+                            <i class="fas fa-user-plus mr-1"></i> Register
+                        </a>
+                    {% endif %}
+                </div>
+                
+                <!-- Mobile menu button -->
+                <button class="md:hidden text-white focus:outline-none" id="mobile-menu-button">
+                    <i class="fas fa-bars text-2xl"></i>
+                </button>
+            </div>
+            
+            <!-- Mobile menu -->
+            <div class="md:hidden hidden py-4" id="mobile-menu">
+                <div class="flex flex-col space-y-3">
+                    <a href="{{ url_for('products') }}" class="text-gray-300 hover:text-white transition py-2">Products</a>
+                    {% if current_user.is_authenticated %}
+                        {% if current_user.is_admin %}
+                            <a href="{{ url_for('admin_dashboard') }}" class="text-gray-300 hover:text-white transition py-2">Admin Dashboard</a>
+                        {% else %}
+                            <a href="{{ url_for('dashboard') }}" class="text-gray-300 hover:text-white transition py-2">Dashboard</a>
+                        {% endif %}
+                        <a href="{{ url_for('cart') }}" class="text-gray-300 hover:text-white transition py-2">Cart 
+                            {% if cart_count %}({{ cart_count }}){% endif %}
+                        </a>
+                        <a href="{{ url_for('logout') }}" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-center transition">Logout</a>
+                    {% else %}
+                        <a href="{{ url_for('login') }}" class="text-gray-300 hover:text-white transition py-2">Login</a>
+                        <a href="{{ url_for('register') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-center transition">Register</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Flash Messages -->
+    <div class="container mx-auto px-4 mt-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="mb-4 p-4 rounded-lg shadow-md toast-notification
+                        {% if category == 'success' %}bg-green-100 border-l-4 border-green-500 text-green-700
+                        {% elif category == 'danger' %}bg-red-100 border-l-4 border-red-500 text-red-700
+                        {% elif category == 'warning' %}bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700
+                        {% else %}bg-blue-100 border-l-4 border-blue-500 text-blue-700{% endif %}">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                {% if category == 'success' %}
+                                    <i class="fas fa-check-circle mr-2"></i>
+                                {% elif category == 'danger' %}
+                                    <i class="fas fa-exclamation-circle mr-2"></i>
+                                {% elif category == 'warning' %}
+                                    <i class="fas fa-exclamation-triangle mr-2"></i>
+                                {% else %}
+                                    <i class="fas fa-info-circle mr-2"></i>
+                                {% endif %}
+                                {{ message }}
+                            </div>
+                            <button onclick="this.parentElement.parentElement.remove()" class="text-gray-500 hover:text-gray-700">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+    
+    <!-- Main Content -->
+   <main class="flex-grow container mx-auto px-4 py-8">
+    {% block content %}{% endblock %}
+</main>
+    
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white mt-12 py-8 no-print">
+        <div class="container mx-auto px-4 text-center">
+            <p>&copy; 2024 Alex Store. All rights reserved.</p>
+        </div>
+    </footer>
+    
+    <script>
+        // Password visibility toggle
+function togglePassword(inputId) {
+    const input = document.getElementById(inputId);
+    const button = input.nextElementSibling;
+    const icon = button.querySelector('i');
+    
+    if (input.type === "password") {
+        input.type = "text";
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+    } else {
+        input.type = "password";
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+    }
+}
+
+// Add this to your base.html script section
+document.addEventListener('DOMContentLoaded', function() {
+    const toggleButtons = document.querySelectorAll('.toggle-password');
+    toggleButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const input = document.getElementById(this.dataset.target);
+            const icon = this.querySelector('i');
+            
+            if (input.type === "password") {
+                input.type = "text";
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = "password";
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        });
+    });
+});
+        // Mobile menu toggle
+        const menuButton = document.getElementById('mobile-menu-button');
+        const mobileMenu = document.getElementById('mobile-menu');
+        
+        if (menuButton) {
+            menuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+        }
+        
+        // Auto-dismiss flash messages after 5 seconds
+        setTimeout(() => {
+            const alerts = document.querySelectorAll('.toast-notification');
+            alerts.forEach(alert => {
+                alert.style.opacity = '0';
+                setTimeout(() => alert.remove(), 300);
+            });
+        }, 5000);
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>
